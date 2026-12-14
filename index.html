@@ -316,7 +316,12 @@ let map=null,mk={},lg=null,tileFail=0,tileOk=0;
 const hasL=typeof L!=='undefined';
 if(hasL){
   map=L.map('map',{zoomControl:true}).setView([HOTEL.lat,HOTEL.lng],14);
-  const tl=L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',{subdomains:'abcd',maxZoom:19,attribution:'&copy; OpenStreetMap contributors &copy; CARTO'}).addTo(map);
+  /* 지도 타일: CARTO_KEY에 CARTO 무료 키(carto.com/basemaps/apikey)를 넣으면 CARTO Voyager, 비워두면 키 없는 OpenStreetMap 기본 타일 */
+  const CARTO_KEY='cb1_5pxf_1_29c3ebc9ba31dd3edf61455e';
+  const tl=(CARTO_KEY
+    ?L.tileLayer('https://basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png?key='+CARTO_KEY,{maxZoom:19,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>'})
+    :L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'})
+  ).addTo(map);
   tl.on('tileload',()=>tileOk++);
   tl.on('tileerror',()=>{tileFail++;if(tileFail>=4&&!tileOk&&S.mode==='map'){setMode('svg');note('지도 타일을 불러오지 못해 이미지 지도로 전환했습니다.')}});
   lg=L.layerGroup().addTo(map);
