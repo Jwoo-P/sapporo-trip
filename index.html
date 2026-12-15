@@ -103,7 +103,8 @@ aside{background:var(--panel);border-right:1px solid var(--line);display:flex;fl
 .code{background:var(--c);color:#fff;font-weight:700;font-size:12px;padding:1px 7px;border-radius:6px;font-variant-numeric:tabular-nums}
 .nm{font-weight:700;border:0;background:none;padding:0;text-align:start;font-size:15px}
 .nm:hover{text-decoration:underline}
-.cat{font-size:12px;color:var(--mute)}
+.chip{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:700;color:var(--k);background:color-mix(in srgb,var(--k) 13%,transparent);border-radius:999px;padding:2px 8px 2px 6px}
+.chip svg{width:14px;height:14px}
 .note{grid-column:2;font-size:13px;color:var(--mute);margin:0}
 .warn{grid-column:2;font-size:12.5px;font-weight:700;color:#b42318;background:light-dark(#fde8e8,#3a1418);border-radius:6px;padding:3px 8px;justify-self:start}
 .acts{grid-column:2;display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:4px}
@@ -125,6 +126,13 @@ aside{background:var(--panel);border-right:1px solid var(--line);display:flex;fl
 
 <style>
 .pin{width:34px;height:34px;border-radius:50% 50% 50% 4px;transform:rotate(-45deg);background:var(--c);border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.35);display:grid;place-items:center}
+.pw{position:relative;width:34px;height:34px}
+.cb{position:absolute;right:-8px;top:-8px;width:20px;height:20px;border-radius:50%;background:#fff;border:2px solid var(--k);display:grid;place-items:center;box-shadow:0 1px 3px rgba(0,0,0,.3)}
+.cb svg{width:12px;height:12px}
+.pw.off .cb{opacity:.45}
+.legend .lc{display:flex;gap:8px;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:5px;margin-top:3px}
+.legend .lc span{display:inline-flex;align-items:center;gap:3px;font-weight:700;color:var(--k)}
+.legend .lc svg{width:13px;height:13px}
 .pin span{transform:rotate(45deg);color:#fff;font:700 11px/1 "Noto Sans KR",sans-serif;letter-spacing:-.03em}
 .pin.off{opacity:.3;filter:grayscale(.6)}
 .pin.dz{outline:3px solid var(--dc);outline-offset:1px}
@@ -210,6 +218,47 @@ const WISH=[
 
 const P=[];
 ZONES.forEach(z=>z.p.forEach((a,i)=>P.push({code:`${z.id}-${i+1}`,zone:z,idx:i,name:a[0],lat:a[1],lng:a[2],cat:a[3],note:a[4],warn:a[5]||''})));
+/* 카테고리 아이콘: 관광=카메라 · 쇼핑=쇼핑백 · 음식=포크와 나이프 */
+const CAT={
+ '관광':{k:'#2b59c3',e:'📷',d:'<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>'},
+ '쇼핑':{k:'#c2185b',e:'🛍️',d:'<path d="M5 8h14l-1 12H6z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/>'},
+ '음식':{k:'#e65100',e:'🍜',d:'<path d="M7 3v18M4.5 3v5a2.5 2.5 0 0 0 5 0V3"/><path d="M17 21V3c-2.2 1.2-3.5 4.5-3.5 8.5H17"/>'}
+};
+const catSvg=(c,col)=>`<svg viewBox="0 0 24 24" fill="none" stroke="${col||CAT[c].k}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${CAT[c].d}</svg>`;
+/* 구글맵 장소 링크: Place ID(구글맵 장소 검색으로 확인) · 좌표 보정 */
+const GM={
+ '1-1':{q:'すすきの交差点 札幌'},
+ '1-2':{id:'ChIJyWjcFIMpC18RoRfh7HqDCT4',q:'狸小路商店街'},
+ '1-3':{url:'https://www.google.com/maps/place/%EC%95%84%EC%98%A4%EC%95%84%EC%98%A4+%EC%82%BF%ED%8F%AC%EB%A1%9C/@43.0575687,141.3505936,17z/data=!3m2!4b1!5s0x5f0b298363c97071:0xc084b70d1cb93983!4m6!3m5!1s0x5f0b29a447f2c99d:0xbe0d51fb7402cb50!8m2!3d43.0575648!4d141.3531685!16s%2Fg%2F11ty2228pd'},
+ '1-4':{id:'ChIJq6puB4MpC18RGEPvXxXy1Xg',q:'パフェ、珈琲、酒、佐藤',ll:[43.0592,141.3554]},
+ '1-5':{id:'ChIJSyzMXY8pC18R-ecCwIykpC8',q:'元祖さっぽろラーメン横丁'},
+ '1-6':{id:'ChIJCb2qW4IpC18R93EsGNFraJI',q:'二条市場'},
+ '1-7':{id:'ChIJKwr9NIMpC18RLNpLO4xnePg',q:'無印良品 札幌パルコ',ll:[43.0587,141.3530],name:'무인양품 (삿포로 파르코 5~6층)'},
+ '1-8':{id:'ChIJXYEQOR0pC18RFZGib_YP7f4',q:'DAISO 金市舘ビル',ll:[43.0578,141.3555],name:'다이소 (다누키코지 긴이치칸 빌딩 6층)'},
+ '2-1':{id:'ChIJKdPFSFEpC18RnuAg7TaybA4',q:'大通公園'},
+ '2-2':{id:'ChIJjWSHX50pC18RMSAiw3gaBOI',q:'さっぽろテレビ塔'},
+ '2-3':{id:'ChIJR3JQJ3YpC18R680ES0qomxs',q:'札幌市時計台'},
+ '2-4':{id:'ChIJAxSX_p4pC18RpeLC1zEQ6s4',q:'北海道庁旧本庁舎 赤れんが庁舎'},
+ '2-5':{id:'ChIJQ5rcxQspC18R1YYLPgKYX0I',q:'北海道大学'},
+ '2-6':{id:'ChIJ0fYsL4QpC18Ry-fF7_rGYBM',q:'サッポロビール博物館'},
+ '2-7':{id:'ChIJNdvsFqkrC18RrhRdJ5wiF_Q',q:'ラーメン・餃子 ハナウタ',ll:[43.0346,141.4126],name:'라멘·교자 하나우타 (시로이시 본점)'},
+ '2-8':{id:'ChIJNe6KO6spC18Rv6ISpXvc_7o',q:'札幌競馬場'},
+ '3-1':{id:'ChIJk6jwxNwpC18RCNdmWzXijew',q:'北海道神宮'},
+ '3-2':{id:'ChIJIbbLfcMpC18RJo93WEZMsnQ',q:'札幌市円山動物園'},
+ '3-3':{id:'ChIJVxXPRfDVCl8REVDFQkZrz5o',q:'もいわ山山頂展望台'},
+ '4-2':{id:'ChIJB2IMXFrgCl8Rx-WS9YJOmbQ',q:'小樽オルゴール堂 本館'},
+ '4-3':{id:'ChIJK3S4ul3gCl8RqOD0wRgNyyM',q:'田中酒造 亀甲蔵',ll:[43.1862,141.0134]},
+ '4-4':{id:'ChIJ0UxVV2ThCl8RIZdpda0H7gQ',q:'小樽運河'},
+ '4-5':{id:'ChIJ52td3KzhCl8RckhF7-d8tv0',q:'小樽 三角市場'},
+ '5-1':{id:'ChIJHdjd-9wqC18RfpHGoN-WjPE',q:'月寒温泉',ll:[43.0110,141.4225]},
+ '5-2':{id:'ChIJgeMaZessC18RlqucqXBeoKo',q:'北海道開拓の村'},
+ '5-3':{id:'ChIJo24_lq8vC18RcfiqGApcx1s',q:'モエレ沼公園'},
+ '5-4':{id:'ChIJ5SG27aQrdV8RZnscUjtULas',q:'真駒内滝野霊園 頭大仏',ll:[42.9280,141.3765]},
+ '5-5':{id:'ChIJcSObAyPSCl8RCQJvls9kVVU',q:'定山渓温泉'},
+ '6-2':{id:'ChIJr3B3MUchdV8Rv88QFe0lQ2E',q:'えびそば一幻 新千歳空港店'},
+ '6-3':{id:'ChIJN7_BUQAhdV8RU1NKQvN6HcA',q:'きのとや 新千歳空港店'}
+};
+P.forEach(p=>{const g=GM[p.code];if(!g)return;Object.assign(p,{gm:g});if(g.ll){p.lat=g.ll[0];p.lng=g.ll[1]}if(g.name)p.name=g.name});
 const byCode=Object.fromEntries(P.map(p=>[p.code,p]));
 
 const KEY='sapporo-planner-v1';
@@ -220,7 +269,11 @@ const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const $=id=>document.getElementById(id);
-const gmUrl=p=>`https://www.google.com/maps/search/?api=1&query=${p.lat},${p.lng}`;
+const gmUrl=p=>{const g=p.gm||{};
+  if(g.url)return g.url;
+  if(g.id)return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(g.q||p.name)}&query_place_id=${g.id}`;
+  if(g.q)return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(g.q)}`;
+  return `https://www.google.com/maps/search/?api=1&query=${p.lat},${p.lng}`};
 const toast=m=>{const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('on'),2200)};
 const dayOf=f=>f.startsWith('d')?+f.slice(1):0;
 const zoneOf=f=>f.startsWith('z')?+f.slice(1):0;
@@ -250,7 +303,7 @@ function card(p){
   const on=S.sel[p.code];
   return `<article class="card${on?'':' off'}" id="c-${p.code}" style="--c:${p.zone.color}">
     <input type="checkbox" data-sel="${p.code}" ${on?'checked':''} aria-label="${esc(p.name)} 방문 선택">
-    <div class="ct"><span class="code">${p.code}</span><button type="button" class="nm" data-focus="${p.code}">${esc(p.name)}</button><span class="cat">${p.cat}</span></div>
+    <div class="ct"><span class="code">${p.code}</span><button type="button" class="nm" data-focus="${p.code}">${esc(p.name)}</button><span class="chip" style="--k:${CAT[p.cat].k}">${catSvg(p.cat)}${p.cat}</span></div>
     <p class="note">${esc(p.note)}</p>
     ${p.warn?`<span class="warn">⚠ ${esc(p.warn)}</span>`:''}
     <div class="acts">${DAYS.map(d=>`<button type="button" class="day" style="--dc:${d.color}" data-day="${p.code}" data-n="${d.n}" aria-pressed="${S.day[p.code]===d.n}">${d.label}</button>`).join('')}
@@ -311,7 +364,8 @@ function routes(){
 function renderLegend(){
   const d=dayOf(S.filter);
   $('legend').innerHTML=DAYS.filter(D=>!d||D.n===d).map(D=>`<div style="--c:${D.color}"><i></i>${D.label} ${D.date} 동선 <b style="font-weight:700;margin-left:2px">${dayRoute(D.n).length}</b></div>`).join('')
-   +`<div style="color:var(--mute);font-size:11px;margin-top:2px">카드에서 일차를 정하면 그 일차 동선이 그려져요</div>`;
+   +`<div style="color:var(--mute);font-size:11px;margin-top:2px">카드에서 일차를 정하면 그 일차 동선이 그려져요</div>`
+   +`<div class="lc">${Object.keys(CAT).map(c=>`<span style="--k:${CAT[c].k}">${catSvg(c)}${c}</span>`).join('')}</div>`;
 }
 
 /* ---------- Leaflet ---------- */
@@ -334,7 +388,7 @@ if(hasL){
 }
 function pinHtml(p){
   const d=S.day[p.code];
-  return `<div class="pin${S.sel[p.code]?'':' off'}${d?' dz':''}" style="--c:${p.zone.color};--dc:${d?DAYS[d-1].color:'transparent'}"><span>${p.code}</span></div>`;
+  return `<div class="pw${S.sel[p.code]?'':' off'}"><div class="pin${S.sel[p.code]?'':' off'}${d?' dz':''}" style="--c:${p.zone.color};--dc:${d?DAYS[d-1].color:'transparent'}"><span>${p.code}</span></div><b class="cb" style="--k:${CAT[p.cat].k}" title="${p.cat}">${catSvg(p.cat)}</b></div>`;
 }
 function drawLeaflet(fit){
   if(!map)return;
@@ -408,7 +462,9 @@ function drawSvg(fit){
     ${dd?`<circle cx="${q.x}" cy="${q.y}" r="16" fill="none" stroke="${DAYS[dd-1].color}" stroke-width="3"/>`:''}
     <circle cx="${q.x}" cy="${q.y}" r="12.5" fill="${p.zone.color}" stroke="#fff" stroke-width="2"/>
     <text x="${q.x}" y="${q.y+3.8}" text-anchor="middle" font-size="10" font-weight="700" fill="#fff">${p.code}</text>
-    ${showName?`<text x="${q.x+17}" y="${q.y+4}" font-size="12" font-weight="500" fill="#0f1b2e" paint-order="stroke" stroke="#fff" stroke-width="3.5">${esc(p.name)}</text>`:''}</g>`});
+    <circle cx="${q.x+11}" cy="${q.y-11}" r="8" fill="#fff" stroke="${CAT[p.cat].k}" stroke-width="2"/>
+    <g transform="translate(${q.x+11-5.5} ${q.y-11-5.5}) scale(.458)" fill="none" stroke="${CAT[p.cat].k}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">${CAT[p.cat].d}</g>
+    ${showName?`<text x="${q.x+22}" y="${q.y+4}" font-size="12" font-weight="500" fill="#0f1b2e" paint-order="stroke" stroke="#fff" stroke-width="3.5">${esc(p.name)}</text>`:''}</g>`});
   g+=`<g><rect x="${H.x-13}" y="${H.y-13}" width="26" height="26" rx="6" fill="#12233f" stroke="#fff" stroke-width="2.5"/><path transform="translate(${H.x-8} ${H.y-8}) scale(.67)" d="M3 21V9l9-6 9 6v12M9 21v-6h6v6" fill="none" stroke="#fff" stroke-width="2.4"/>${V.s>1.5?`<text x="${H.x}" y="${H.y+28}" text-anchor="middle" font-size="11.5" font-weight="700" fill="#12233f" paint-order="stroke" stroke="#fff" stroke-width="3.5">숙소</text>`:''}</g>`;
   g+=`<text x="12" y="${h-12}" font-size="11" fill="#0f1b2e" opacity=".6">이미지 지도 · 위치 보정 오차 수백 m 이내</text>`;
   $('ovl').innerHTML=g;
@@ -456,7 +512,7 @@ function focusPlace(code){
 /* ---------- copy ---------- */
 function buildText(){
   const L2=['[삿포로 2박 3일] 2027.1.26(화)~1.28(목)','숙소: 삿포로 플레임 호텔 (스스키노)',''];
-  const group=ps=>{ZONES.forEach(Z=>{const g=ps.filter(p=>p.zone===Z);if(!g.length)return;L2.push(`· ${Z.name} (${Z.move})`);g.forEach(p=>L2.push(`  ${p.code} ${p.name}${p.warn?' ※겨울 휴장':''}`))})};
+  const group=ps=>{ZONES.forEach(Z=>{const g=ps.filter(p=>p.zone===Z);if(!g.length)return;L2.push(`· ${Z.name} (${Z.move})`);g.forEach(p=>L2.push(`  ${CAT[p.cat].e} ${p.code} ${p.name}${p.warn?' ※겨울 휴장':''}`))})};
   DAYS.forEach(D=>{
     L2.push(`■ ${D.label} ${D.date}`);
     L2.push('  '+D.fixed.map(x=>x[0]+' '+x[1]).join(' → '));
