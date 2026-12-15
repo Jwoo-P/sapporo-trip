@@ -299,15 +299,19 @@ $('tPlaces').onclick=()=>showTab('places');$('tWish').onclick=()=>showTab('wish'
 
 /* ---------- routes ---------- */
 function routes(){
+  /* 일차별 동선: 해당 일차에 배정 + 체크된 장소끼리만 점선으로 연결 (권역 탭에서는 그 권역 안의 장소만) */
   const f=S.filter,d=dayOf(f),z=zoneOf(f),out=[];
-  if(d){const r=dayRoute(d);if(r.length)out.push({color:DAYS[d-1].color,pts:[HOTEL,...r],dash:'8 8',w:4});}
-  else ZONES.forEach(Z=>{if(z&&Z.id!==z)return;const r=P.filter(p=>p.zone===Z&&S.sel[p.code]);if(r.length>1)out.push({color:Z.color,pts:r,dash:'6 8',w:3})});
+  DAYS.forEach(D=>{
+    if(d&&D.n!==d)return;
+    const r=dayRoute(D.n).filter(p=>!z||p.zone.id===z);
+    if(r.length>1)out.push({color:D.color,pts:r,dash:'8 8',w:4});
+  });
   return out;
 }
 function renderLegend(){
   const d=dayOf(S.filter);
-  $('legend').innerHTML=d?`<div style="--c:${DAYS[d-1].color}"><i></i>${DAYS[d-1].label} 예상 동선 (숙소 출발)</div>`
-   :ZONES.filter(Z=>!zoneOf(S.filter)||Z.id===zoneOf(S.filter)).map(Z=>`<div style="--c:${Z.color}"><i></i>${Z.id}. ${Z.name}</div>`).join('');
+  $('legend').innerHTML=DAYS.filter(D=>!d||D.n===d).map(D=>`<div style="--c:${D.color}"><i></i>${D.label} ${D.date} 동선 <b style="font-weight:700;margin-left:2px">${dayRoute(D.n).length}</b></div>`).join('')
+   +`<div style="color:var(--mute);font-size:11px;margin-top:2px">카드에서 일차를 정하면 그 일차 동선이 그려져요</div>`;
 }
 
 /* ---------- Leaflet ---------- */
