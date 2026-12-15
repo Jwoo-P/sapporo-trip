@@ -112,6 +112,15 @@ aside{background:var(--panel);border-right:1px solid var(--line);display:flex;fl
 .day[aria-pressed=true]{background:var(--dc);border-color:var(--dc);color:#fff;font-weight:700}
 .gm{margin-left:auto;font-size:12.5px;font-weight:700;color:var(--ink);text-decoration:none;border:1px solid var(--line);border-radius:8px;padding:6px 10px}
 .gm:hover{background:var(--soft)}
+.gm.g2{margin-left:0}
+.card.sq{grid-template-columns:auto auto 1fr}
+.card.sq .note,.card.sq .warn,.card.sq .acts{grid-column:3}
+.mv{grid-row:span 3;display:flex;flex-direction:column;align-items:center;gap:4px}
+.mv b{width:30px;height:30px;border-radius:50%;background:var(--dc);color:#fff;display:grid;place-items:center;font-size:14px}
+.mv button{width:30px;height:30px;border:1px solid var(--line);background:var(--panel);border-radius:8px;font-size:11px;padding:0}
+.mv button:disabled{opacity:.3;cursor:default}
+.hint{font-size:13px;color:var(--mute);margin:0 2px 10px}
+.sn{position:absolute;left:-8px;bottom:-6px;min-width:18px;height:18px;padding:0 4px;border-radius:9px;background:var(--dc);color:#fff;font:700 11px/18px "Noto Sans KR",sans-serif;text-align:center;border:1.5px solid #fff}
 .empty{color:var(--mute);text-align:center;padding:30px 10px;font-size:14px}
 .wl{list-style:none;margin:0;padding:0;display:grid;gap:8px}
 .wl label{display:grid;grid-template-columns:auto 1fr;gap:10px;border:1px solid var(--line);border-radius:12px;padding:12px;cursor:pointer}
@@ -154,6 +163,44 @@ aside{background:var(--panel);border-right:1px solid var(--line);display:flex;fl
     <div class="legend" id="legend"></div>
   </section>
 </main>
+<style>
+#adWrap{position:fixed;inset:0;background:rgba(10,18,32,.45);z-index:3000;display:grid;place-items:center;padding:16px}
+#adWrap[hidden]{display:none}
+#adForm{background:var(--panel);color:var(--ink);border-radius:16px;padding:18px;width:min(420px,100%);display:grid;gap:12px;box-shadow:0 12px 40px rgba(0,0,0,.3)}
+#adForm h2{margin:0;font-size:18px}
+#adLL{font-size:12.5px;color:var(--mute);margin-top:-8px}
+#adForm label{display:grid;gap:4px;font-size:13px;font-weight:700}
+#adForm input[type=text],#adForm input[type=url],#adForm select{font:inherit;font-size:16px;font-weight:400;border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--bg);color:var(--ink);min-height:44px}
+.cats{display:flex;gap:8px;flex-wrap:wrap}
+.cats label{display:flex!important;align-items:center;gap:6px;border:1px solid var(--line);border-radius:999px;padding:8px 12px;cursor:pointer;min-height:40px}
+.cats input{accent-color:var(--red)}
+.cats label:has(input:checked){border-color:var(--ink);background:var(--soft)}
+#adMsg{color:#b42318;font-size:13px;min-height:1em;margin:0}
+.adBtns{display:flex;gap:8px;justify-content:flex-end}
+.adBtns button{border:0;border-radius:10px;padding:10px 16px;min-height:44px;font-weight:700}
+#adCancel{background:var(--soft)}
+#adOk{background:var(--red);color:#fff}
+.day.del{border-color:#e5b4b4;color:#b42318}
+</style>
+<div id="adWrap" hidden>
+  <form id="adForm" role="dialog" aria-modal="true" aria-labelledby="adTitle">
+    <h2 id="adTitle">이 위치에 장소 추가</h2>
+    <p id="adLL"></p>
+    <label>이름 <input type="text" id="adName" maxlength="60" placeholder="예: 친구가 추천한 카페" autocomplete="off"></label>
+    <div class="cats" role="radiogroup" aria-label="카테고리">
+      <label><input type="radio" name="cat" value="관광" checked>관광</label>
+      <label><input type="radio" name="cat" value="쇼핑">쇼핑</label>
+      <label><input type="radio" name="cat" value="음식">음식</label>
+    </div>
+    <label>메모 (선택) <input type="text" id="adNote" maxlength="120" autocomplete="off"></label>
+    <label>구글맵 링크 (선택) <input type="url" id="adUrl" placeholder="https://maps.app.goo.gl/..." autocomplete="off"></label>
+    <label>일정 배정
+      <select id="adDay"><option value="0">나중에 정하기</option><option value="1">1일차 1/26(화)</option><option value="2">2일차 1/27(수)</option><option value="3">3일차 1/28(목)</option></select>
+    </label>
+    <p id="adMsg" role="alert"></p>
+    <div class="adBtns"><button type="button" id="adCancel">취소</button><button type="submit" id="adOk">추가</button></div>
+  </form>
+</div>
 <div class="toast" id="toast" role="status"></div>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
@@ -179,7 +226,8 @@ const ZONES=[
   ['어 해피 팬케이크 삿포로 오도리',43.0591,141.3517,'음식','저장 목록 · 수플레 팬케이크, 미나미1조 빌딩 2층'],
   ['사츠도라 다누키코지 5초메점',43.0568,141.3507,'쇼핑','저장 목록 · 드럭스토어, 면세 가능'],
   ['다이소 COCONO 스스키노점',43.0551,141.3526,'쇼핑','저장 목록 · COCONO SUSUKINO 2층, 숙소에서 가장 가까운 다이소'],
-  ['다이소 삿포로 22스퀘어점',43.0584,141.3556,'쇼핑','저장 목록 · SAPPORO 22SQUARE 지하1층~2층']]},
+  ['다이소 삿포로 22스퀘어점',43.0584,141.3556,'쇼핑','저장 목록 · SAPPORO 22SQUARE 지하1층~2층'],
+  ['홋카이도 로바타야키 카가리 (北海道炉端焼き 篝)',43.0543,141.3510,'음식','로바타구이 · 17:00~23:00 매일 영업(음식 L.O. 22:00) · 예약 가능 · 미나미5조니시5 LC6번관 4층']]},
  {id:2,name:'오도리 공원 · 삿포로역',move:'도보/지하철',color:'#1d6fd8',p:[
   ['오도리 공원 & 일루미네이션',43.0598,141.3468,'관광','일루미네이션 16:30~22:00 (16:30 방문 시 한산함)'],
   ['삿포로 TV타워',43.0611,141.3564,'관광','오도리 공원 동쪽 끝 전망대'],
@@ -211,13 +259,14 @@ const ZONES=[
   ['부처의 언덕 (마코마나이 타키노 레이엔)',42.9211,141.3612,'관광','안도 타다오 설계 대불상 (겨울 설경 명소)'],
   ['조잔케이 온천마을',42.9695,141.1645,'관광','도심에서 약 1시간 거리 계곡 온천지']]},
  {id:6,name:'신치토세 공항',move:'입/출국일 이용',color:'#0f9fb5',p:[
-  ['57반스시',42.7875,141.6813,'음식','공항 내 회전초밥 맛집'],
+  ['57반스시',42.7875,141.6813,'음식','국내선 2층, 서서 먹는 초밥 카운터 (줄이 긴 편)'],
   ['에비소바 이치겐',42.7878,141.6815,'음식','새우 육수 라멘 (공항 라멘 도조)'],
-  ['키노토야',42.7872,141.6811,'음식','공항 인기 소프트 아이스크림 & 치즈타르트']]}
+  ['키노토야',42.7872,141.6811,'음식','공항 인기 소프트 아이스크림 & 치즈타르트']]},
+ {id:7,name:'직접 추가',move:'지도 우클릭 · 길게 눌러 추가',color:'#475569',p:[]}
 ];
 const WISH=[
  ['눈구경 & 오리눈 틀 놀이',''],
- ['저녁 이자카야 & 로바타구이','생선꼬치구이'],
+ ['저녁 이자카야 & 로바타구이','생선꼬치구이 · 1-14 로바타야키 카가리 (스스키노, 예약 가능)'],
  ['스프카레 & 삿포로 라멘',''],
  ['해산물','우니, 게, 새우 등 갑각류'],
  ['우유바','우유 + 위스키 + 아이스크림'],
@@ -271,6 +320,7 @@ const GM={
  '1-11':{id:'ChIJo8jv54QpC18Rt9ydOMsTdNU',q:'サツドラ 狸小路5丁目店'},
  '1-12':{id:'ChIJ06MLfHcpC18Ry63AKabCEoc',q:'DAISO COCONO SUSUKINO'},
  '1-13':{id:'ChIJuZ1N8ScpC18RWHvkVT7kfis',q:'ダイソー SAPPORO22SQUARE'},
+ '1-14':{id:'ChIJwVmM91kpC18RiTTr1Sna2uI',q:'北海道炉端焼き 篝',tb:'https://tabelog.com/kr/hokkaido/A0101/A010103/1076163/'},
  '2-9':{id:'ChIJKT5DWJ0pC18RmkYdQR-6mEI',q:'MUJIcom さっぽろ地下街オーロラタウン'},
  '2-10':{id:'ChIJs4_8BMUoC18Rbmd-lvvmpg0',q:'RAMAI 札幌 北33条'},
  '3-4':{id:'ChIJ-5H2JAApC18RoYPGYlpam2g',q:'二条横断歩道橋'},
@@ -283,15 +333,24 @@ P.forEach(p=>{const g=GM[p.code];if(!g)return;Object.assign(p,{gm:g});if(g.ll){p
 const byCode=Object.fromEntries(P.map(p=>[p.code,p]));
 
 const KEY='sapporo-planner-v1';
-let S={sel:{},day:{},wish:{},filter:'all',mode:'map'};
+let S={sel:{},day:{},wish:{},filter:'all',mode:'map',order:{1:[],2:[],3:[]}};
 P.forEach(p=>{S.sel[p.code]=true;S.day[p.code]=0});
-try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s){Object.assign(S.sel,s.sel||{});Object.assign(S.day,s.day||{});S.wish=s.wish||{};S.filter=s.filter||'all';S.mode=s.mode||'map'}}catch(e){}
+try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s){Object.assign(S.sel,s.sel||{});Object.assign(S.day,s.day||{});S.wish=s.wish||{};S.filter=s.filter||'all';S.mode=s.mode||'map';if(s.order)S.order=s.order;S.custom=s.custom||[];S.cseq=s.cseq||0}}catch(e){}
+/* 직접 추가한 장소: S.custom에 저장, 코드 7-n은 삭제해도 다른 장소 번호가 밀리지 않도록 고정 번호 사용 */
+if(!Array.isArray(S.custom))S.custom=[];if(!S.cseq)S.cseq=0;
+function addCustomP(c){const Z=ZONES[6];const p={code:`7-${c.n}`,zone:Z,idx:c.n,name:c.name,lat:c.lat,lng:c.lng,cat:c.cat,note:c.note||'',warn:'',custom:true,gm:c.url?{url:c.url}:null};P.push(p);byCode[p.code]=p;if(S.sel[p.code]===undefined)S.sel[p.code]=true;if(!S.day[p.code])S.day[p.code]=0;return p}
+S.custom.forEach(addCustomP);
+/* 일차별 방문 순서: 저장된 순서를 정리하고, 순서가 없는 배정 장소는 뒤에 붙임 */
+DAYS.forEach(D=>{S.order[D.n]=(S.order[D.n]||[]).filter((c,i,a)=>byCode[c]&&S.day[c]===D.n&&a.indexOf(c)===i);P.forEach(p=>{if(S.day[p.code]===D.n&&!S.order[D.n].includes(p.code))S.order[D.n].push(p.code)})});
+function setDay(c,n){const o=S.day[c];if(o)S.order[o]=S.order[o].filter(x=>x!==c);if(o===n){S.day[c]=0;return}S.day[c]=n;S.order[n].push(c);S.sel[c]=true}
+function moveIn(c,dir){const d=S.day[c];if(!d)return;const a=S.order[d],i=a.indexOf(c),j=i+dir;if(j<0||j>=a.length)return;[a[i],a[j]]=[a[j],a[i]]}
+const seqOf=c=>{const d=S.day[c];return d?dayRoute(d).findIndex(p=>p.code===c)+1:0};
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const $=id=>document.getElementById(id);
 const gmUrl=p=>{const g=p.gm||{};
-  if(g.url)return g.url;
+  if(g.url)return esc(g.url);
   if(g.id)return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(g.q||p.name)}&query_place_id=${g.id}`;
   if(g.q)return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(g.q)}`;
   return `https://www.google.com/maps/search/?api=1&query=${p.lat},${p.lng}`};
@@ -305,7 +364,8 @@ function visible(){
   if(d)return P.filter(p=>S.day[p.code]===d);
   return P;
 }
-function dayRoute(d){return P.filter(p=>S.day[p.code]===d&&S.sel[p.code])}
+function dayRoute(d){return S.order[d].map(c=>byCode[c]).filter(p=>p&&S.day[p.code]===d&&S.sel[p.code])}
+function dayAll(d){return S.order[d].map(c=>byCode[c]).filter(p=>p&&S.day[p.code]===d)}
 
 /* ---------- tabs ---------- */
 function renderTabs(){
@@ -320,15 +380,16 @@ function renderTabs(){
 $('tabs').addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;S.filter=t.dataset.f;save();renderAll(true);showTab('places')});
 
 /* ---------- list ---------- */
-function card(p){
-  const on=S.sel[p.code];
-  return `<article class="card${on?'':' off'}" id="c-${p.code}" style="--c:${p.zone.color}">
+function card(p,sq){
+  const on=S.sel[p.code],dd=S.day[p.code],n=on&&dd?seqOf(p.code):0;
+  return `<article class="card${on?'':' off'}${sq?' sq':''}" id="c-${p.code}" style="--c:${p.zone.color}">
+    ${sq?`<div class="mv" style="--dc:${DAYS[dd-1].color}"><b>${n||'–'}</b><button type="button" data-mv="${p.code}" data-dir="-1" aria-label="${esc(p.name)} 순서 앞으로" ${sq.first?'disabled':''}>▲</button><button type="button" data-mv="${p.code}" data-dir="1" aria-label="${esc(p.name)} 순서 뒤로" ${sq.last?'disabled':''}>▼</button></div>`:''}
     <input type="checkbox" data-sel="${p.code}" ${on?'checked':''} aria-label="${esc(p.name)} 방문 선택">
     <div class="ct"><span class="code">${p.code}</span><button type="button" class="nm" data-focus="${p.code}">${esc(p.name)}</button><span class="chip" style="--k:${CAT[p.cat].k}">${catSvg(p.cat)}${p.cat}</span></div>
     <p class="note">${esc(p.note)}</p>
     ${p.warn?`<span class="warn">⚠ ${esc(p.warn)}</span>`:''}
-    <div class="acts">${DAYS.map(d=>`<button type="button" class="day" style="--dc:${d.color}" data-day="${p.code}" data-n="${d.n}" aria-pressed="${S.day[p.code]===d.n}">${d.label}</button>`).join('')}
-      <a class="gm" href="${gmUrl(p)}" target="_blank" rel="noopener">구글맵에서 열기 ↗</a></div>
+    <div class="acts">${DAYS.map(d=>`<button type="button" class="day" style="--dc:${d.color}" data-day="${p.code}" data-n="${d.n}" aria-pressed="${S.day[p.code]===d.n}">${d.label}${S.day[p.code]===d.n&&n?` · ${n}번째`:''}</button>`).join('')}
+      ${p.custom?`<button type="button" class="day del" data-del="${p.code}">삭제</button>`:''}${p.gm&&p.gm.tb?`<a class="gm tb" href="${p.gm.tb}" target="_blank" rel="noopener">타베로그 ↗</a>`:''}<a class="gm${p.gm&&p.gm.tb?' g2':''}" href="${gmUrl(p)}" target="_blank" rel="noopener">구글맵에서 열기 ↗</a></div>
   </article>`;
 }
 function renderList(){
@@ -339,21 +400,25 @@ function renderList(){
     h+=`<div class="bar"><h2>${D.label} · ${D.date}</h2><small>선택 ${dayRoute(d).length}곳 / 배정 ${v.length}곳</small></div>
     <div class="sched"><h3>고정 일정</h3><ol>${D.fixed.map(x=>`<li><time>${x[0]}</time><span>${x[1]}</span></li>`).join('')}</ol></div>`;
     if(!v.length)h+=`<p class="empty">아직 ${D.label}에 배정된 장소가 없습니다.<br>전체 또는 권역 탭에서 카드의 '${D.label}' 버튼을 눌러 배정하세요.</p>`;
+    else{const a=dayAll(d);h+=`<p class="hint">일차 버튼을 누른 순서대로 동선이 이어집니다. ▲▼로 방문 순서를 바꾸세요.</p>`+a.map((p,i)=>card(p,{first:i===0,last:i===a.length-1})).join('')}
+    $('list').innerHTML=h;return;
   }else{
     const title=z?`${z}. ${ZONES[z-1].name}`:'전체 위시리스트';
     h+=`<div class="bar"><h2>${title}</h2><span><button type="button" class="mini" data-all="1">전체 선택</button> <button type="button" class="mini" data-all="0">전체 해제</button></span></div>`;
   }
   ZONES.forEach(Z=>{
     const ps=v.filter(p=>p.zone===Z);if(!ps.length)return;
-    h+=`<div class="zh" style="--c:${Z.color}"><i></i>${Z.id}. ${Z.name} <small>${Z.move}</small></div>`+ps.map(card).join('');
+    h+=`<div class="zh" style="--c:${Z.color}"><i></i>${Z.id}. ${Z.name} <small>${Z.move}</small></div>`+ps.map(p=>card(p)).join('');
   });
   $('list').innerHTML=h;
 }
 $('list').addEventListener('change',e=>{const c=e.target.dataset.sel;if(!c)return;S.sel[c]=e.target.checked;save();renderAll(false)});
 $('list').addEventListener('click',e=>{
   const t=e.target.closest('button');if(!t)return;
-  if(t.dataset.day){const c=t.dataset.day,n=+t.dataset.n;S.day[c]=S.day[c]===n?0:n;if(S.day[c])S.sel[c]=true;save();renderAll(false);return}
+  if(t.dataset.day){setDay(t.dataset.day,+t.dataset.n);save();renderAll(false);return}
+  if(t.dataset.mv){const c=t.dataset.mv;moveIn(c,+t.dataset.dir);save();renderAll(false);const el=$('c-'+c);if(el)el.scrollIntoView({block:'nearest'});return}
   if(t.dataset.focus){focusPlace(t.dataset.focus);return}
+  if(t.dataset.del){if(t.dataset.arm!=='1'){t.dataset.arm='1';t.textContent='한 번 더 누르면 삭제';return}delCustom(t.dataset.del);return}
   if(t.dataset.all){const on=t.dataset.all==='1';visible().forEach(p=>S.sel[p.code]=on);save();renderAll(false)}
 });
 
@@ -385,7 +450,7 @@ function routes(){
 function renderLegend(){
   const d=dayOf(S.filter);
   $('legend').innerHTML=DAYS.filter(D=>!d||D.n===d).map(D=>`<div style="--c:${D.color}"><i></i>${D.label} ${D.date} 동선 <b style="font-weight:700;margin-left:2px">${dayRoute(D.n).length}</b></div>`).join('')
-   +`<div style="color:var(--mute);font-size:11px;margin-top:2px">카드에서 일차를 정하면 그 일차 동선이 그려져요</div>`
+   +`<div style="color:var(--mute);font-size:11px;margin-top:2px">카드에서 일차를 정하면 그 일차 동선이 그려져요<br>지도 우클릭(모바일은 길게 누르기)으로 장소 추가</div>`
    +`<div class="lc">${Object.keys(CAT).map(c=>`<span style="--k:${CAT[c].k}">${catSvg(c)}${c}</span>`).join('')}</div>`;
 }
 
@@ -404,12 +469,13 @@ if(hasL){
   tl.on('tileload',()=>tileOk++);
   tl.on('tileerror',()=>{tileFail++;if(tileFail>=4&&!tileOk&&S.mode==='map'){setMode('svg');note('지도 타일을 불러오지 못해 이미지 지도로 전환했습니다.')}});
   lg=L.layerGroup().addTo(map);
+  map.on('contextmenu',e=>openAdd(e.latlng.lat,e.latlng.lng));
   L.marker([HOTEL.lat,HOTEL.lng],{zIndexOffset:1000,icon:L.divIcon({className:'',html:`<div class="hotel">${HSVG}</div>`,iconSize:[40,40],iconAnchor:[20,20]})})
    .bindPopup(`<div class="pp"><b>🏨 ${HOTEL.name}</b><p>거점 숙소 · 스스키노 인근</p><a href="${gmUrl(HOTEL)}" target="_blank" rel="noopener">구글맵에서 열기 ↗</a></div>`).addTo(map);
 }
 function pinHtml(p){
   const d=S.day[p.code];
-  return `<div class="pw${S.sel[p.code]?'':' off'}"><div class="pin${S.sel[p.code]?'':' off'}${d?' dz':''}" style="--c:${p.zone.color};--dc:${d?DAYS[d-1].color:'transparent'}"><span>${p.code}</span></div><b class="cb" style="--k:${CAT[p.cat].k}" title="${p.cat}">${catSvg(p.cat)}</b></div>`;
+  return `<div class="pw${S.sel[p.code]?'':' off'}"><div class="pin${S.sel[p.code]?'':' off'}${d?' dz':''}" style="--c:${p.zone.color};--dc:${d?DAYS[d-1].color:'transparent'}"><span>${p.code}</span></div><b class="cb" style="--k:${CAT[p.cat].k}" title="${p.cat}">${catSvg(p.cat)}</b>${d&&seqOf(p.code)?`<b class="sn" style="--dc:${DAYS[d-1].color}">${seqOf(p.code)}</b>`:''}</div>`;
 }
 function drawLeaflet(fit){
   if(!map)return;
@@ -474,7 +540,7 @@ function drawSvg(fit){
   const T=p=>{const q=PX(p);return{x:V.tx+q.x*V.s,y:V.ty+q.y*V.s}};
   const v=visible(),d=dayOf(S.filter),showName=V.s>2.2;
   let g='';
-  if(S.filter==='all'&&V.s<1.5)ZONES.forEach(Z=>{if(Z.id<=3)return;const ps=P.filter(p=>p.zone===Z).map(T);const cx=ps.reduce((a,p)=>a+p.x,0)/ps.length,cy=ps.reduce((a,p)=>a+p.y,0)/ps.length;
+  if(S.filter==='all'&&V.s<1.5)ZONES.forEach(Z=>{if(Z.id<=3)return;const ps=P.filter(p=>p.zone===Z).map(T);if(!ps.length)return;const cx=ps.reduce((a,p)=>a+p.x,0)/ps.length,cy=ps.reduce((a,p)=>a+p.y,0)/ps.length;
     g+=`<text x="${cx}" y="${cy+30}" text-anchor="middle" font-size="12.5" font-weight="700" fill="${Z.color}" paint-order="stroke" stroke="#fff" stroke-width="3.5">${Z.id}. ${esc(Z.name)}</text>`});
   routes().forEach(r=>g+=`<polyline points="${r.pts.map(p=>{const q=T(p);return q.x+','+q.y}).join(' ')}" fill="none" stroke="${r.color}" stroke-width="${r.w}" stroke-dasharray="${r.dash}" stroke-linejoin="round"/>`);
   const H=T(HOTEL);
@@ -484,6 +550,7 @@ function drawSvg(fit){
     <circle cx="${q.x}" cy="${q.y}" r="12.5" fill="${p.zone.color}" stroke="#fff" stroke-width="2"/>
     <text x="${q.x}" y="${q.y+3.8}" text-anchor="middle" font-size="10" font-weight="700" fill="#fff">${p.code}</text>
     <circle cx="${q.x+11}" cy="${q.y-11}" r="8" fill="#fff" stroke="${CAT[p.cat].k}" stroke-width="2"/>
+    ${dd&&seqOf(p.code)?`<circle cx="${q.x-11}" cy="${q.y+11}" r="8.5" fill="${DAYS[dd-1].color}" stroke="#fff" stroke-width="1.5"/><text x="${q.x-11}" y="${q.y+14.5}" text-anchor="middle" font-size="10" font-weight="700" fill="#fff">${seqOf(p.code)}</text>`:''}
     <g transform="translate(${q.x+11-5.5} ${q.y-11-5.5}) scale(.458)" fill="none" stroke="${CAT[p.cat].k}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">${CAT[p.cat].d}</g>
     ${showName?`<text x="${q.x+22}" y="${q.y+4}" font-size="12" font-weight="500" fill="#0f1b2e" paint-order="stroke" stroke="#fff" stroke-width="3.5">${esc(p.name)}</text>`:''}</g>`});
   g+=`<g><rect x="${H.x-13}" y="${H.y-13}" width="26" height="26" rx="6" fill="#12233f" stroke="#fff" stroke-width="2.5"/><path transform="translate(${H.x-8} ${H.y-8}) scale(.67)" d="M3 21V9l9-6 9 6v12M9 21v-6h6v6" fill="none" stroke="#fff" stroke-width="2.4"/>${V.s>1.5?`<text x="${H.x}" y="${H.y+28}" text-anchor="middle" font-size="11.5" font-weight="700" fill="#12233f" paint-order="stroke" stroke="#fff" stroke-width="3.5">숙소</text>`:''}</g>`;
@@ -501,7 +568,13 @@ box.addEventListener('pointermove',e=>{if(!drag.on||!drag.pts.has(e.pointerId))r
   if(drag.pts.size===2){const [a,b]=[...drag.pts.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(drag.d0){const r=box.getBoundingClientRect();zoomAt(d/drag.d0,(a[0]+b[0])/2-r.left,(a[1]+b[1])/2-r.top)}drag.d0=d;drag.moved=true;return}
   const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(Math.abs(dx)+Math.abs(dy)>3){drag.moved=true;box.setPointerCapture?.(e.pointerId)}
   if(drag.moved){V.tx+=dx;V.ty+=dy;drag.x=e.clientX;drag.y=e.clientY;clampV();drawSvg()}});
-const endDrag=e=>{drag.pts.delete(e.pointerId);if(!drag.pts.size){drag.on=false;drag.d0=0}};
+/* 이미지 지도: 우클릭 또는 길게 누르기로 장소 추가 */
+const toLL=(cx,cy)=>{const r=box.getBoundingClientRect(),x=(cx-r.left-V.tx)/V.s,y=(cy-r.top-V.ty)/V.s;return{lat:43.1990-(y-157)/2854,lng:141.0027+(x-283)/2060}};
+box.addEventListener('contextmenu',e=>{if(e.target.closest('.zc'))return;e.preventDefault();const q=toLL(e.clientX,e.clientY);openAdd(q.lat,q.lng)});
+let lpT=null;
+box.addEventListener('pointerdown',e=>{clearTimeout(lpT);if(e.pointerType==='mouse'||e.target.closest('.zc'))return;const x=e.clientX,y=e.clientY;lpT=setTimeout(()=>{if(drag.pts.size===1&&!drag.moved){drag.moved=true;const q=toLL(x,y);openAdd(q.lat,q.lng)}},650)});
+box.addEventListener('pointermove',()=>{if(drag.moved)clearTimeout(lpT)});
+const endDrag=e=>{clearTimeout(lpT);drag.pts.delete(e.pointerId);if(!drag.pts.size){drag.on=false;drag.d0=0}};
 box.addEventListener('pointerup',endDrag);box.addEventListener('pointercancel',endDrag);
 const svgRO=new ResizeObserver(()=>{clampV();drawSvg()});svgRO.observe(box);
 
@@ -537,7 +610,7 @@ function buildText(){
   DAYS.forEach(D=>{
     L2.push(`■ ${D.label} ${D.date}`);
     L2.push('  '+D.fixed.map(x=>x[0]+' '+x[1]).join(' → '));
-    const r=dayRoute(D.n);r.length?group(r):L2.push('  (배정된 장소 없음)');
+    const r=dayRoute(D.n);r.length?r.forEach((p,i)=>L2.push(`  ${i+1}. ${CAT[p.cat].e} ${p.code} ${p.name}${p.warn?' ※겨울 휴장':''}`)):L2.push('  (배정된 장소 없음)');
     L2.push('');
   });
   const un=P.filter(p=>S.sel[p.code]&&!S.day[p.code]);
@@ -554,6 +627,34 @@ $('copyBtn').onclick=async()=>{
 };
 
 /* ---------- init ---------- */
+/* ---------- 장소 직접 추가 ---------- */
+let addLL=null;
+function openAdd(lat,lng){
+  addLL={lat:+lat.toFixed(5),lng:+lng.toFixed(5)};
+  $('adLL').textContent=`위도 ${addLL.lat} · 경도 ${addLL.lng}`;
+  $('adForm').reset();$('adMsg').textContent='';
+  $('adWrap').hidden=false;setTimeout(()=>$('adName').focus(),30);
+}
+function closeAdd(){$('adWrap').hidden=true;addLL=null}
+$('adCancel').onclick=closeAdd;
+$('adWrap').addEventListener('click',e=>{if(e.target.id==='adWrap')closeAdd()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('adWrap').hidden)closeAdd()});
+$('adForm').addEventListener('submit',e=>{
+  e.preventDefault();if(!addLL)return;
+  const name=$('adName').value.trim();if(!name){$('adMsg').textContent='이름을 입력해 주세요.';$('adName').focus();return}
+  let url=$('adUrl').value.trim();if(url&&!/^https:\/\//.test(url)){$('adMsg').textContent='링크는 https:// 로 시작해야 해요.';return}
+  const c={n:++S.cseq,name,lat:addLL.lat,lng:addLL.lng,cat:$('adForm').cat.value,note:$('adNote').value.trim(),url:url||''};
+  S.custom.push(c);const p=addCustomP(c);
+  const d=+$('adDay').value;if(d)setDay(p.code,d);
+  save();closeAdd();renderAll(false);hlCard(p.code);toast(`${p.code} ${name} 추가했어요`);
+});
+function delCustom(code){
+  const n=+code.split('-')[1];S.custom=S.custom.filter(c=>c.n!==n);
+  const d=S.day[code];if(d)S.order[d]=S.order[d].filter(x=>x!==code);
+  delete S.day[code];delete S.sel[code];const i=P.findIndex(p=>p.code===code);if(i>=0)P.splice(i,1);delete byCode[code];
+  save();renderAll(false);toast('삭제했어요');
+}
+
 function renderAll(fit){renderTabs();renderList();renderLegend();drawLeaflet(fit);drawSvg(fit)}
 renderWish();renderAll(true);setMode(hasL?S.mode:'svg');
 if(!hasL)note('실시간 지도를 불러올 수 없어 이미지 지도로 표시합니다.');
