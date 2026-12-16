@@ -34,7 +34,7 @@ header p{margin:2px 0 0;color:#b9c7dd;font-size:13px}
 <header>
   <div>
     <h1>삿포로 <span>2박 3일</span> 동선 플래너</h1>
-    <p>2027.1.26(화) – 1.28(목) · 거점: 프레임 호텔 삿포로 (스스키노)</p>
+    <p>2박 3일 · 거점: 프레임 호텔 삿포로 (스스키노)</p>
   </div>
   <div class="hact">
     <button class="btn ghost" id="modeBtn" type="button">이미지 지도로 보기</button>
@@ -232,9 +232,9 @@ details.sched li{grid-template-columns:52px 1fr}
 {
 const HOTEL={name:'프레임 호텔 삿포로',lat:43.0542,lng:141.3483,gm:{id:'ChIJ2wQme48pC18R25oOnu5d14U',q:'FRAME HOTEL SAPPORO'}};
 const DAYS=[
-  {n:1,label:'1일차',date:'1/26(화)',color:'#e11d48',fixed:[['14:45','인천 출발'],['17:30','신치토세 공항 도착'],['19:00','호텔 체크인']]},
-  {n:2,label:'2일차',date:'1/27(수)',color:'#2563eb',fixed:[['종일','자유 일정']]},
-  {n:3,label:'3일차',date:'1/28(목)',color:'#059669',fixed:[['08:00','호텔 체크아웃'],['11:00','신치토세 공항 출발'],['14:25','인천 도착']]}
+  {n:1,label:'1일차',color:'#e11d48',fixed:[['14:45','인천 출발'],['17:30','신치토세 공항 도착'],['19:00','호텔 체크인']]},
+  {n:2,label:'2일차',color:'#2563eb',fixed:[['종일','자유 일정']]},
+  {n:3,label:'3일차',color:'#059669',fixed:[['08:00','호텔 체크아웃'],['11:00','신치토세 공항 출발'],['14:25','인천 도착']]}
 ];
 const ZONES=[
  {id:1,name:'스스키노 · 숙소',move:'도보 이동',color:'#e4572e',p:[
@@ -446,7 +446,7 @@ function renderList(){
       ?`<form class="ren" id="renF"><input id="renI" maxlength="20" value="${esc(r.name)}" aria-label="동선 이름"><button type="submit" class="mini">저장</button></form>`
       :`<div class="bar"><h2 style="color:${r.color}">${esc(r.name)}</h2><small>${rRoute(r).length}곳</small></div>`;
     h+=`<div class="rtools"><button type="button" class="mini" data-ren="${r.id}">이름 바꾸기</button><button type="button" class="mini" data-dup="${r.id}">복제해서 새 케이스</button><button type="button" class="mini" data-clr="${r.id}">비우기</button>${S.routes.length>1?`<button type="button" class="mini warnb" data-rdel="${r.id}">이 동선 삭제</button>`:''}</div>
-    <details class="sched"><summary>고정 일정 (항공·체크인)</summary><ol>${DAYS.map(D=>`<li><time>${D.label}</time><span>${D.date} · ${D.fixed.map(x=>x[0]+' '+x[1]).join(' → ')}</span></li>`).join('')}</ol></details>
+    <details class="sched"><summary>고정 일정 (항공·체크인)</summary><ol>${DAYS.map(D=>`<li><time>${D.label}</time><span>${D.fixed.map(x=>x[0]+' '+x[1]).join(' → ')}</span></li>`).join('')}</ol></details>
     <p class="hint">지도에서 핀을 누른 채 다음에 갈 핀 위에 놓으면 그 바로 뒤로 이어져요(이미 있는 핀이면 순서가 옮겨져요). 카드의 ＋ 버튼으로도 추가하고, ▲▼로 순서를 바꿀 수 있어요.</p>`;
     if(!a.length)h+=`<p class="empty">아직 비어 있어요.<br>지도에서 출발할 핀을 누른 채 다음에 갈 핀 위에 놓아 보세요.</p>`;
     else h+=a.map((p,i)=>card(p,{first:i===0,last:i===a.length-1})).join('');
@@ -698,9 +698,9 @@ function focusPlace(code){
 
 /* ---------- copy ---------- */
 function buildText(){
-  const L2=['[삿포로 2박 3일] 2027.1.26(화)~1.28(목)','숙소: 프레임 호텔 삿포로 (스스키노)',''];
+  const L2=['[삿포로 2박 3일]','숙소: 프레임 호텔 삿포로 (스스키노)',''];
   const line=(p,i)=>`  ${i!=null?(i+1)+'. ':''}${CAT[p.cat].e} ${p.code} ${p.name}${p.warn?' ※겨울 휴장':''}`;
-  L2.push('■ 고정 일정');DAYS.forEach(D=>L2.push(`  ${D.label} ${D.date}: ${D.fixed.map(x=>x[0]+' '+x[1]).join(' → ')}`));L2.push('');
+  L2.push('■ 고정 일정');DAYS.forEach(D=>L2.push(`  ${D.label}: ${D.fixed.map(x=>x[0]+' '+x[1]).join(' → ')}`));L2.push('');
   S.routes.forEach(r=>{const a=rRoute(r);if(!a.length)return;L2.push(`■ ${r.name}`);a.forEach((p,i)=>L2.push(line(p,i)));L2.push('')});
   const inAny=new Set(S.routes.flatMap(r=>r.list));
   const un=P.filter(p=>S.sel[p.code]&&!inAny.has(p.code));
